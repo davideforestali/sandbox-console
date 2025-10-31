@@ -25,10 +25,15 @@ Environment variables (`.env`):
 - `VITE_APP_NAME` – Optional header override (defaults to *Sandbox Console*).
 - `VITE_SEED_KEYS` – Reserved for seeding demo keys (`false` by default).
 
+### Authentication Choice
+
+- Using **Option C – Local mock session** from the PRD. Clicking *Continue as Guest* issues a pseudo-OIDC token with 24 h expiry stored in `sandbox.session`, allowing protected routes to redirect cleanly without third-party auth.
+
 ## Tests & CI
 
 - Playwright specs cover guest sign-in, API key lifecycle, usage analytics states, docs snippet copy, and dev panel reset.
 - GitHub Actions workflow (`.github/workflows/ci.yml`) runs lint → build → Playwright (Chromium, headless). Enable it by pushing to GitHub with actions turned on.
+- Local run tip: `npm run test:e2e -- --project=chromium` executes the same headless suite after running `npx playwright install` once.
 
 ## Project Structure
 
@@ -52,9 +57,17 @@ tests/e2e/      # Playwright specs.
 - **Routing:** React Router 6 with a single `createBrowserRouter`, wrapped by `SessionGate` to redirect unauthenticated users to `/signin`.
 - **State:** Domain-focused Zustand stores. Persistence uses `createJSONStorage` with localStorage fallbacks, plus telemetry counters in `sandbox.telemetry`.
 - **Styling:** Tailwind tokens (spacing 4-32px, radii 6/12px, brand palette) deliver dark-friendly UI with minimal CSS.
+- **Component approach:** Stayed with Tailwind + lightweight house-made primitives (Button variants, CopyButton, CodeSnippet) so we could keep the bundle tiny, ensure keyboard focus styles, and tweak layouts quickly without pulling in a heavier design system.
 - **Feature Flags:** Dev panel enumerates all flags (currently `experimentalLatencyPanel`) and persists toggles. Header badge animates via Framer Motion when the latency flag flips.
 - **Testing:** Playwright e2e only (per PRD scope). Hooks/utilities stay deterministic so unit tests can be added later.
 - **Performance:** Usage chart is lazy-loaded so the main bundle stays lean (~364 kB gz) while the Recharts chunk loads on demand (~109 kB gz). Header/controls use focus-visible patterns for keyboard access.
+- **Charting:** Recharts provided a declarative API and tree-shakable area chart with built-in tooltip/legend components. It let us render stacked series quickly while keeping the dev experience and bundle size under control versus heavier chart suites.
+
+## Synthetic Data & Persistence
+
+- API keys persist in `sandbox.keys` (localStorage). Flows intentionally start empty so reviewers experience create/regenerate/revoke interactions; `VITE_SEED_KEYS` is reserved for future seeders.
+- Usage analytics load from `src/data/usage.json` (45 days × two keys). The dataset was generated via a small script checked into git history and exercises empty/error states deterministically.
+- Telemetry counters live in `sandbox.telemetry`. The Dev Panel “Reset Demo State” button clears every `sandbox.*` storage namespace and reloads for a pristine walkthrough.
 
 ## Feature Breakdown
 
@@ -93,6 +106,7 @@ tests/e2e/      # Playwright specs.
 - `vercel.json` configured for `@vercel/static-build` (output `dist/`).
 - Run `npm run build` and push to Vercel; the static output serves guest flows without env secrets.
 - `.env.example` documents optional overrides so reviewers can replicate locally.
+- GitHub Actions workflow mirrors local steps (lint → build → Playwright). Enable GitHub Actions after pushing to ensure CI parity with Vercel deploys.
 
 ## If I Had More Time
 
@@ -103,4 +117,4 @@ tests/e2e/      # Playwright specs.
 ## AI Assistance Reflection
 
 - AI helped bootstrap layout scaffolding, state wiring, and Playwright scenarios. Manual passes ensured accessibility (focus rings, contrast) and deterministic telemetry logic.
-
+- Time spent: ~9 hours spread across four focused sessions (scaffolding → API keys → usage/docs → polish/deploy).
