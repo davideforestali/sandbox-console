@@ -4,7 +4,7 @@ Developer-facing sandbox console built with Vite + React 18 + TypeScript. It sho
 
 ## Deployed Demo
 
-- **URL:** https://sandbox-console-demo.example.com *(replace with actual Vercel deployment URL once published)*
+- **URL:** https://sandbox-console-bay.vercel.app
 - Guest-friendly: navigating to `/` prompts “Continue as Guest” and no credentials are required.
 
 ## Run Locally
